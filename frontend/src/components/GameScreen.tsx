@@ -178,7 +178,7 @@ export function GameScreen({
   const sidebar = (
     <>
       {adventure.party.map((hero) => (
-        <CharacterCard key={hero.id} hero={hero} adventureId={adventure.adventure_id} scene={adventure.scene} inCombat={inCombat} onEditSheet={onEditHero} />
+        <CharacterCard key={hero.id} hero={hero} adventureId={adventure.adventure_id} scene={adventure.scene} inCombat={inCombat} resourceCosts={rules.resource_costs} onEditSheet={onEditHero} />
       ))}
       <SidePanels adventure={adventure} />
     </>

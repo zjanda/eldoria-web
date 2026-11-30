@@ -14,7 +14,7 @@ export interface NearbySoundStatus {
   id: string;
   label: string;
   status: NearbyLayerStatus;
-  /** The player's words for their own version, if any. */
+  /** The player's words for their own version, if any (the label is then made from them). */
   direction: string;
 }
 
@@ -23,6 +23,14 @@ export interface NearbySounds {
   layers: NearbySoundStatus[];
   /** Make the player's own version of one of the scene's sounds, steered by their words. */
   makeAgain: (layerId: string, direction: string) => Promise<void>;
+}
+
+/**
+ * Whether a take of this layer must contain short sharp events (drips, wing flaps) to pass the check.
+ * The player's own version (made from their words) never does: they may ask for steady rain.
+ */
+export function needsSharpEvents(layer: Pick<SoundLayer, "detailed" | "direction">): boolean {
+  return layer.detailed && !layer.direction.trim();
 }
 
 /** What the check decided about a downloaded take. */
@@ -120,7 +128,7 @@ export function useNearbySounds(adventure: Adventure, wanted: boolean, volumes: 
       if (verdicts[url]) continue;
       void audio.loadSound(url).then(async (buffer) => {
         if (!buffer) return;
-        const result = await assessTakeInBackground(monoSamples(buffer), buffer.sampleRate, layer.detailed);
+        const result = await assessTakeInBackground(monoSamples(buffer), buffer.sampleRate, needsSharpEvents(layer));
         const retake = !result.ok && !reported.current.has(take.url!);
         setVerdicts((previous) => ({ ...previous, [url]: { url, buffer, ok: result.ok || !retake } }));
         if (!retake) return;

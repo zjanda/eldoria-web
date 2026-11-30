@@ -28,6 +28,8 @@ export interface Settings {
   volume: number;
   /** Play music composed for each place, where the server has a music generator. */
   musicEnabled: boolean;
+  /** Level of the composed music alone (0 to 1), applied before the sound volume. */
+  musicVolume: number;
   /** Play generated nearby sounds (tavern murmur, cave drips) under the music and ambience. */
   nearbySoundsEnabled: boolean;
   /** The player's level for each nearby sound by id (1 = normal); sounds not listed play at 1. */
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   audioEnabled: true,
   volume: 0.6,
   musicEnabled: true,
+  musicVolume: 1,
   nearbySoundsEnabled: true,
   nearbyVolumes: {},
   diceAnimations: true,
@@ -76,10 +79,24 @@ function migrateNarratorOff() {
 }
 migrateNarratorOff();
 
+/**
+ * Saved settings laid over the defaults. Older saves lack newer fields, which keep their defaults;
+ * a music level that is not a usable number falls back to the default, and one out of range is clamped.
+ */
+export function settingsFromSaved(raw: string | null): Settings {
+  if (!raw) return DEFAULT_SETTINGS;
+  const merged: Settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+  const savedMusicVolume: unknown = merged.musicVolume;
+  const musicVolume =
+    typeof savedMusicVolume === "number" && Number.isFinite(savedMusicVolume)
+      ? Math.min(1, Math.max(0, savedMusicVolume))
+      : DEFAULT_SETTINGS.musicVolume;
+  return { ...merged, musicVolume };
+}
+
 function readSettings(): Settings {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
+    return settingsFromSaved(window.localStorage.getItem(STORAGE_KEY));
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -95,6 +112,7 @@ export function useSettings() {
       /* storage unavailable: settings stay in memory */
     }
     audio.setVolume(settings.volume);
+    audio.setMusicVolume(settings.musicVolume);
     narrator.configure({
       enabled: settings.narratorEnabled,
       source: settings.narratorSource,

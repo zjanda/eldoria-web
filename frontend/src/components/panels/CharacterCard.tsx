@@ -25,9 +25,10 @@ function modifier(score: number) {
   return value >= 0 ? `+${value}` : `${value}`;
 }
 
-function unavailableReason(ability: Ability, hero: Character, scene: SceneState, inCombat: boolean): string | null {
+function unavailableReason(ability: Ability, hero: Character, scene: SceneState, inCombat: boolean, resourceCosts: boolean): string | null {
   if (ability.blocked_by_radiance && scene.lighting === "radiant") return `${hero.resource_name} fails in radiant light`;
-  if (ability.cost > hero.resource_current) return `Needs ${ability.cost} ${hero.resource_name}`;
+  // The same cost the rules charge; with power costs switched off, nothing is needed.
+  if (resourceCosts && ability.cost > hero.resource_current) return `Needs ${ability.cost} ${hero.resource_name}`;
   if (ability.usable_in === "combat" && !inCombat) return "Combat only";
   if (ability.usable_in === "exploration" && inCombat) return "Not in combat";
   return null;
@@ -39,11 +40,13 @@ interface CharacterCardProps {
   adventureId: string;
   scene: SceneState;
   inCombat: boolean;
+  /** The tale's "powers cost resource" rule (off: no ability needs any). */
+  resourceCosts?: boolean;
   /** Rewrites this hero's sheet; resolves true when the server accepted it. */
   onEditSheet: (heroId: string, sheet: HeroSheet) => Promise<boolean>;
 }
 
-export function CharacterCard({ hero, adventureId, scene, inCombat, onEditSheet }: CharacterCardProps) {
+export function CharacterCard({ hero, adventureId, scene, inCombat, resourceCosts = true, onEditSheet }: CharacterCardProps) {
   const [expanded, setExpanded] = useState(false);
   // Unsaved edits from before a reload: reopen the editor on them rather than leave them out of sight.
   const [editing, setEditing] = useState(() => readDraft(sheetDraftKey(adventureId, hero.id)) !== null);
@@ -113,7 +116,7 @@ export function CharacterCard({ hero, adventureId, scene, inCombat, onEditSheet 
             </div>
             <ul className="mt-2 space-y-1.5">
               {hero.abilities.map((ability) => {
-                const reason = unavailableReason(ability, hero, scene, inCombat);
+                const reason = unavailableReason(ability, hero, scene, inCombat, resourceCosts);
                 return (
                   <li key={ability.id} className={`rounded border border-white/5 bg-ink/30 px-2 py-1.5 ${reason ? "opacity-55" : ""}`} title={ability.description}>
                     <div className="flex items-center justify-between gap-2">
@@ -121,10 +124,10 @@ export function CharacterCard({ hero, adventureId, scene, inCombat, onEditSheet 
                         <span className="mr-1.5 text-gold/80">{KIND_ICON[ability.kind]}</span>
                         {ability.name}
                       </span>
-                      {ability.cost > 0 && <span className="text-[0.62rem] text-mist">{ability.cost} {hero.resource_name}</span>}
+                      {ability.cost > 0 && resourceCosts && <span className="text-[0.62rem] text-mist">{ability.cost} {hero.resource_name}</span>}
                     </div>
                     <p className="mt-0.5 text-[0.66rem] leading-snug text-mist">{reason ?? ability.description}</p>
-                    {!reason && ability.summary && (
+                    {ability.summary && (
                       <p className="mt-0.5 text-[0.62rem] leading-snug text-gold-soft/80">{ability.summary}{ability.house_ruled ? " · house-ruled" : ""}</p>
                     )}
                   </li>

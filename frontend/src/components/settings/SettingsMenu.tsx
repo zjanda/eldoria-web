@@ -174,6 +174,9 @@ function MusicControls({ settings, music, onChange }: { settings: Settings; musi
         {settings.audioEnabled || !available ? MUSIC_STATUS[music.status] : "Sound is switched off above, so no music plays."}
       </p>
       {usable && (
+        <Slider label="Music volume" value={settings.musicVolume} min={0} max={1} step={0.05} onChange={(musicVolume) => onChange({ musicVolume })} format={percent} />
+      )}
+      {usable && (
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             className="input min-w-0 flex-1"
@@ -258,7 +261,7 @@ function NearbySoundControls({ settings, nearby, onChange }: { settings: Setting
                   <span className="block truncate text-sm text-parchment">{layer.label}</span>
                   <span className="block text-[0.68rem] text-mist">
                     {NEARBY_LAYER_STATUS[layer.status]}
-                    {layer.direction ? ` · your version: “${layer.direction}”` : ""}
+                    {layer.direction ? " · your version" : ""}
                   </span>
                 </span>
                 <button
@@ -287,8 +290,8 @@ function NearbySoundControls({ settings, nearby, onChange }: { settings: Setting
                     value={direction}
                     maxLength={200}
                     autoFocus
-                    placeholder="Optional: what you want to hear (slower drips, more echo)"
-                    aria-label={`Describe the ${layer.label.toLowerCase()} you want`}
+                    placeholder="Describe the sound you want (steady rain on the roof)"
+                    aria-label="Describe the sound you want"
                     onChange={(event) => setDirection(event.target.value)}
                     onKeyDown={(event) => event.key === "Enter" && void makeAgain(layer.id)}
                   />
@@ -296,6 +299,9 @@ function NearbySoundControls({ settings, nearby, onChange }: { settings: Setting
                     {asking ? "Asking…" : "Make it"}
                   </button>
                 </div>
+              )}
+              {editing === layer.id && (
+                <p className="mt-1 text-[0.68rem] text-mist">Your words name the sound and replace it. Leave this empty for a fresh take of the usual sound.</p>
               )}
             </li>
           ))}
