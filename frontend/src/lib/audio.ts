@@ -196,6 +196,8 @@ interface NearbyPlaying {
 
 export const MAX_NEARBY_VOLUME = 2;
 const clampVolume = (volume: number) => Math.min(MAX_NEARBY_VOLUME, Math.max(0, Number.isFinite(volume) ? volume : 1));
+/** The player's music level: 0 silent, 1 the normal level; anything unusable plays at 1. */
+export const clampMusicVolume = (level: number) => Math.min(1, Math.max(0, Number.isFinite(level) ? level : 1));
 
 /** True once the player has clicked or pressed a key on the page (always true where browsers cannot tell). */
 function hasInteracted(): boolean {
@@ -206,6 +208,8 @@ function hasInteracted(): boolean {
 class AudioEngine {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** The player's level for composed music only, between every music track and the master volume. */
+  private musicLevel: GainNode | null = null;
   private activeNodes: AudioNode[] = [];
   private activeTimers: number[] = [];
   private currentKey: string | null = null;
@@ -215,6 +219,7 @@ class AudioEngine {
   private session = 0;
   enabled = false;
   volume = 0.7;
+  musicVolume = 1;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined" || !("AudioContext" in window)) return null;
@@ -223,6 +228,9 @@ class AudioEngine {
       this.master = this.context.createGain();
       this.master.gain.value = this.volume * (this.ducked ? 0.35 : 1);
       this.master.connect(this.context.destination);
+      this.musicLevel = this.context.createGain();
+      this.musicLevel.gain.value = this.musicVolume;
+      this.musicLevel.connect(this.master);
       this.resumeOnFirstGesture();
     }
     // Browsers let sound start only after the player has clicked or pressed a key on the page;
@@ -264,6 +272,12 @@ class AudioEngine {
   setVolume(volume: number) {
     this.volume = volume;
     this.applyVolume();
+  }
+
+  /** The player's level for composed music, applied before the master volume; it glides so a dragged slider does not click. */
+  setMusicVolume(level: number) {
+    this.musicVolume = clampMusicVolume(level);
+    if (this.musicLevel && this.context) this.musicLevel.gain.setTargetAtTime(this.musicVolume, this.context.currentTime, 0.05);
   }
 
   /** Lower the ambience while the narrator speaks. */
@@ -376,10 +390,10 @@ class AudioEngine {
       if (this.wantedMusic === url) this.wantedMusic = null; // a later request may try again
       return;
     }
-    if (this.wantedMusic !== url || !this.enabled || !this.master) return;
+    if (this.wantedMusic !== url || !this.enabled || !this.musicLevel) return;
     this.fadeOutMusic();
     this.stopAmbience();
-    this.music = Object.assign(startLoop(context, this.master, [buffer], MUSIC_TARGET_RMS), { url });
+    this.music = Object.assign(startLoop(context, this.musicLevel, [buffer], MUSIC_TARGET_RMS), { url });
   }
 
   /** Stop the composed music and let the ambience return. */

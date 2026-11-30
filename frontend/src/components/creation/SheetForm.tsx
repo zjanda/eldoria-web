@@ -205,14 +205,28 @@ export function SheetForm({ sheet, onChange, inPlay = false }: SheetFormProps) {
             title: `Max ${sheet.resource_name || "resource"}`,
             text: `How much ${sheet.resource_name || "resource"} this hero holds when fully rested. Each ability spends its own cost from this pool, and rest refills it. With "Powers cost resource" switched off in the rules, nothing is spent.`,
           }} />
-          {inPlay && <Num label="Hit points now" value={sheet.hp ?? sheet.max_hp} onChange={(hp) => set({ hp })} hint={{
-            title: "Hit points now",
-            text: "This hero's hit points at this moment in the tale. Change it to heal or wound them by your own word.",
-          }} />}
-          {inPlay && <Num label={`${sheet.resource_name || "Resource"} now`} value={sheet.resource_current ?? sheet.resource_max} onChange={(resource_current) => set({ resource_current })} hint={{
-            title: `${sheet.resource_name || "Resource"} now`,
-            text: `How much ${sheet.resource_name || "resource"} this hero has left at this moment in the tale.`,
-          }} />}
+          {inPlay && (
+            <div>
+              <Num label="Hit points now" value={sheet.hp ?? sheet.max_hp} onChange={(hp) => set({ hp })} hint={{
+                title: "Hit points now",
+                text: "This hero's hit points at this moment in the tale. Change it to heal or wound them by your own word. Above the maximum, saving raises the maximum to match.",
+              }} />
+              {(sheet.hp ?? 0) > sheet.max_hp && (
+                <p className="mt-1 text-[0.68rem] text-gold-soft">Saving raises Max hit points to {sheet.hp}.</p>
+              )}
+            </div>
+          )}
+          {inPlay && (
+            <div>
+              <Num label={`${sheet.resource_name || "Resource"} now`} value={sheet.resource_current ?? sheet.resource_max} onChange={(resource_current) => set({ resource_current })} hint={{
+                title: `${sheet.resource_name || "Resource"} now`,
+                text: `How much ${sheet.resource_name || "resource"} this hero has left at this moment in the tale. Above the maximum, saving raises the maximum to match.`,
+              }} />
+              {(sheet.resource_current ?? 0) > sheet.resource_max && (
+                <p className="mt-1 text-[0.68rem] text-gold-soft">Saving raises Max {sheet.resource_name || "resource"} to {sheet.resource_current}.</p>
+              )}
+            </div>
+          )}
         </div>
         <Hint className="mb-1.5 mt-4 w-fit" hint={{
           title: "Trained skills",
